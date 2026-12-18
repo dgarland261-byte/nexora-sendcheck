@@ -1,0 +1,37 @@
+name: Build and test
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Build and test (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, ubuntu-24.04]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - run: dotnet restore --locked-mode -warnaserror
+      - run: dotnet build -c Release --no-restore -warnaserror
+      - run: dotnet test -c Release --no-build --logger "trx;LogFileName=sendcheck.trx" --results-directory TestResults
+      - run: dotnet publish src/SendCheck.Desktop -c Release --no-build -o artifacts/SendCheck
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SendCheck-${{ matrix.os }}
+          path: artifacts/SendCheck
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: TestResults-${{ matrix.os }}
+          path: TestResults

@@ -1,0 +1,10 @@
+<Project>
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Version>0.1.0</Version>
+    <NuGetAuditMode>all</NuGetAuditMode>
+    <Authors>NEXORA</Authors>
+  </PropertyGroup>
+</Project>

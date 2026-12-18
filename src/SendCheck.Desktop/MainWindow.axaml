@@ -1,0 +1,208 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="SendCheck.Desktop.MainWindow"
+        Title="NEXORA SendCheck" Width="1240" Height="800" MinWidth="840" MinHeight="620"
+        WindowStartupLocation="CenterScreen">
+  <Grid ColumnDefinitions="218,*">
+    <Border Background="#11233C" Padding="18,26,18,18">
+      <Grid RowDefinitions="Auto,*,Auto">
+        <StackPanel Orientation="Horizontal" Spacing="11" Margin="4,0,0,34">
+          <Border Background="#4476EA" CornerRadius="10" Width="38" Height="38">
+            <TextBlock Text="✓" Foreground="White" FontSize="23" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+          </Border>
+          <StackPanel Spacing="1">
+            <TextBlock Text="NEXORA" Foreground="#A8C4FC" FontSize="10" FontWeight="Bold" LetterSpacing="2"/>
+            <TextBlock Text="SendCheck" Foreground="White" FontSize="20" FontWeight="SemiBold"/>
+          </StackPanel>
+        </StackPanel>
+        <StackPanel Grid.Row="1" Spacing="6">
+          <Button x:Name="DashboardNav" Classes="nav active" Click="Navigate" Tag="dashboard">Dashboard</Button>
+          <Button x:Name="NewNav" Classes="nav" Click="Navigate" Tag="new">New inspection</Button>
+          <Button x:Name="ResultsNav" Classes="nav" Click="Navigate" Tag="results">Inspection results</Button>
+          <Button x:Name="ReportsNav" Classes="nav" Click="Navigate" Tag="reports">Reports</Button>
+          <Button x:Name="SettingsNav" Classes="nav" Click="Navigate" Tag="settings">Settings</Button>
+        </StackPanel>
+        <StackPanel Grid.Row="2" Spacing="5" Margin="9,0,0,0">
+          <TextBlock Text="Local workspace" Foreground="#DCE7FB" FontWeight="SemiBold"/>
+          <TextBlock Text="SendCheck 0.1.0" Foreground="#A8BBD6" FontSize="12"/>
+        </StackPanel>
+      </Grid>
+    </Border>
+    <Grid Grid.Column="1" RowDefinitions="*,Auto" Margin="30,25,30,18">
+      <ScrollViewer x:Name="DashboardPage" VerticalScrollBarVisibility="Auto">
+        <StackPanel Spacing="16">
+          <StackPanel Spacing="5" Margin="0,0,0,4">
+            <TextBlock Classes="title" Text="Dashboard"/>
+            <TextBlock Classes="muted" Text="Review files before they leave your workspace."/>
+          </StackPanel>
+          <Border Background="#17365F" CornerRadius="14" Padding="25,24">
+            <StackPanel Spacing="11">
+              <TextBlock Text="Ready to share?" FontSize="28" FontWeight="Bold" Foreground="White"/>
+              <TextBlock Text="Check documents and folders for duplicates, broken links, readability, and sensitive information." Foreground="#DCE8FC" TextWrapping="Wrap" MaxWidth="580" HorizontalAlignment="Left"/>
+              <Button Classes="action" Click="Navigate" Tag="new" Margin="0,8,0,0">Start an inspection</Button>
+            </StackPanel>
+          </Border>
+          <TextBlock Classes="section" Text="Latest inspection" Margin="0,6,0,0"/>
+          <Grid ColumnDefinitions="*,12,*,12,*">
+            <Border Classes="card">
+              <StackPanel Spacing="6">
+                <TextBlock Classes="muted" Text="Files checked"/>
+                <TextBlock x:Name="DashboardFiles" Classes="metric" Text="—"/>
+              </StackPanel>
+            </Border>
+            <Border Grid.Column="2" Classes="card">
+              <StackPanel Spacing="6">
+                <TextBlock Classes="muted" Text="Files flagged"/>
+                <TextBlock x:Name="DashboardFlagged" Classes="metric" Text="—"/>
+              </StackPanel>
+            </Border>
+            <Border Grid.Column="4" Classes="card">
+              <StackPanel Spacing="6">
+                <TextBlock Classes="muted" Text="Saved inspections"/>
+                <TextBlock x:Name="DashboardReports" Classes="metric" Text="—"/>
+              </StackPanel>
+            </Border>
+          </Grid>
+          <Border Classes="card">
+            <Grid ColumnDefinitions="*,Auto">
+              <StackPanel Spacing="6">
+                <TextBlock Classes="section" Text="Inspection history"/>
+                <TextBlock x:Name="DashboardHistoryCopy" Classes="muted" Text="Completed inspections can be reopened from Reports."/>
+              </StackPanel>
+              <Button Grid.Column="1" Click="Navigate" Tag="reports" VerticalAlignment="Center">View reports</Button>
+            </Grid>
+          </Border>
+        </StackPanel>
+      </ScrollViewer>
+
+      <Grid x:Name="NewPage" IsVisible="False" RowDefinitions="Auto,Auto,*,Auto">
+        <StackPanel Spacing="5" Margin="0,0,0,17">
+          <TextBlock Classes="title" Text="New inspection"/>
+          <TextBlock Classes="muted" Text="Choose the files and folders you plan to share. SendCheck opens source files read-only."/>
+        </StackPanel>
+        <WrapPanel Grid.Row="1" Margin="0,0,0,12">
+          <Button Click="AddFiles" Margin="0,0,8,5">Add files…</Button>
+          <Button Click="AddFolders" Margin="0,0,8,5">Add folders…</Button>
+          <Button x:Name="RemoveSourceButton" Click="RemoveSource" IsEnabled="False" Margin="0,0,0,5">Remove selection</Button>
+        </WrapPanel>
+        <Border Grid.Row="2" Classes="card">
+          <Grid RowDefinitions="Auto,Auto,*">
+            <TextBlock Classes="section" Text="Selected items"/>
+            <TextBlock x:Name="SourcesEmpty" Grid.Row="1" Classes="muted" Margin="0,8,0,4" Text="Add one or more files or folders to begin."/>
+            <ListBox x:Name="SourcesList" Grid.Row="2" SelectionChanged="SourceChanged" AutomationProperties.Name="Files and folders selected for inspection"/>
+          </Grid>
+        </Border>
+        <StackPanel Grid.Row="3" Spacing="9" Margin="0,15,0,0">
+          <CheckBox x:Name="SaveHistory" Content="Save this inspection to local history" IsChecked="True"/>
+          <ProgressBar x:Name="ScanProgress" IsIndeterminate="True" IsVisible="False" AutomationProperties.Name="Inspection progress"/>
+          <StackPanel Orientation="Horizontal" Spacing="9">
+            <Button x:Name="StartButton" Classes="action" Click="StartInspection" IsEnabled="False">Run inspection</Button>
+            <Button x:Name="CancelButton" Click="CancelOperation" IsVisible="False">Cancel operation</Button>
+          </StackPanel>
+        </StackPanel>
+      </Grid>
+
+      <Grid x:Name="ResultsPage" IsVisible="False" RowDefinitions="Auto,Auto,Auto,Auto,*">
+        <StackPanel Spacing="5" Margin="0,0,0,13">
+          <TextBlock Classes="title" Text="Inspection results"/>
+          <TextBlock x:Name="ResultsDate" Classes="muted" Text="Start an inspection or open a saved report."/>
+        </StackPanel>
+        <Grid x:Name="Metrics" Grid.Row="1" ColumnDefinitions="*,9,*,9,*,9,*" Margin="0,0,0,11" IsVisible="False">
+          <Border Classes="card" Padding="13,10"><StackPanel><TextBlock Classes="muted" Text="Checked"/><TextBlock x:Name="ResultFiles" Classes="metric"/></StackPanel></Border>
+          <Border Grid.Column="2" Classes="card" Padding="13,10"><StackPanel><TextBlock Classes="muted" Text="Flagged"/><TextBlock x:Name="ResultFlagged" Classes="metric"/></StackPanel></Border>
+          <Border Grid.Column="4" Classes="card" Padding="13,10"><StackPanel><TextBlock Classes="muted" Text="Duplicate copies"/><TextBlock x:Name="ResultDuplicates" Classes="metric"/></StackPanel></Border>
+          <Border Grid.Column="6" Classes="card" Padding="13,10"><StackPanel><TextBlock Classes="muted" Text="Limited checks"/><TextBlock x:Name="ResultLimited" Classes="metric"/></StackPanel></Border>
+        </Grid>
+        <Border x:Name="ScanNotesCard" Grid.Row="2" Classes="card" Padding="12" Margin="0,0,0,9" IsVisible="False">
+          <ScrollViewer MaxHeight="76" VerticalScrollBarVisibility="Auto">
+            <TextBlock x:Name="ScanNotes" TextWrapping="Wrap"/>
+          </ScrollViewer>
+        </Border>
+        <WrapPanel x:Name="ResultActions" Grid.Row="3" Margin="0,0,0,8" IsVisible="False">
+          <Button Click="Export" Tag="Html" Margin="0,0,6,5">Export HTML</Button>
+          <Button Click="Export" Tag="Json" Margin="0,0,6,5">Export JSON</Button>
+          <Button Click="Export" Tag="Pdf" Margin="0,0,6,5">Export PDF</Button>
+          <Button x:Name="PackageButton" Classes="action" Click="CreatePackage" Margin="0,0,6,5">Create ZIP package</Button>
+        </WrapPanel>
+        <Grid x:Name="ResultContent" Grid.Row="4" ColumnDefinitions="2*,10,3*" IsVisible="False">
+          <Border Classes="card" Padding="12">
+            <Grid RowDefinitions="Auto,Auto,Auto,*">
+              <TextBlock Classes="section" Text="Files" Margin="0,0,0,7"/>
+              <TextBox x:Name="SearchFiles" Grid.Row="1" Watermark="Search file names" TextChanged="FilterChanged"
+                       AutomationProperties.Name="Search inspected files"/>
+              <CheckBox x:Name="FlaggedOnly" Grid.Row="2" Content="Flagged files only" IsCheckedChanged="FilterChanged"/>
+              <ListBox x:Name="FilesList" Grid.Row="3" SelectionChanged="FileChanged" AutomationProperties.Name="Inspected files">
+                <ListBox.ItemTemplate>
+                  <DataTemplate>
+                    <StackPanel Margin="0,3">
+                      <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                      <TextBlock Text="{Binding Status}" Classes="muted" FontSize="12"/>
+                    </StackPanel>
+                  </DataTemplate>
+                </ListBox.ItemTemplate>
+              </ListBox>
+            </Grid>
+          </Border>
+          <Border Grid.Column="2" Classes="card" Padding="16">
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+              <StackPanel Spacing="10">
+                <TextBlock Classes="section" Text="File details"/>
+                <TextBlock x:Name="DetailName" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                <TextBlock x:Name="DetailPath" Classes="muted"/>
+                <StackPanel x:Name="DetailFindings" Spacing="7"/>
+                <SelectableTextBlock x:Name="DetailMetadata" TextWrapping="Wrap" AutomationProperties.Name="File metadata and SHA-256"/>
+              </StackPanel>
+            </ScrollViewer>
+          </Border>
+        </Grid>
+      </Grid>
+
+      <Grid x:Name="ReportsPage" IsVisible="False" RowDefinitions="Auto,*,Auto">
+        <StackPanel Spacing="5" Margin="0,0,0,17">
+          <TextBlock Classes="title" Text="Reports"/>
+          <TextBlock Classes="muted" Text="Reopen saved inspections to review findings or export a copy."/>
+        </StackPanel>
+        <Border Grid.Row="1" Classes="card">
+          <Grid RowDefinitions="Auto,Auto,*">
+            <TextBlock Classes="section" Text="Saved inspections"/>
+            <TextBlock x:Name="ReportsEmpty" Grid.Row="1" Classes="muted" Text="There are no saved inspections yet." Margin="0,8,0,0"/>
+            <ListBox x:Name="ReportsList" Grid.Row="2" SelectionChanged="HistoryChanged" DoubleTapped="OpenReport" AutomationProperties.Name="Saved inspection reports"/>
+          </Grid>
+        </Border>
+        <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="9" Margin="0,13,0,0">
+          <Button x:Name="OpenReportButton" Classes="action" Click="OpenReport" IsEnabled="False">Open report</Button>
+          <Button x:Name="DeleteReportButton" Click="DeleteReport" IsEnabled="False">Delete saved report…</Button>
+        </StackPanel>
+      </Grid>
+
+      <ScrollViewer x:Name="SettingsPage" IsVisible="False" VerticalScrollBarVisibility="Auto">
+        <StackPanel Spacing="15">
+          <TextBlock Classes="title" Text="Settings"/>
+          <Border Classes="card">
+            <StackPanel Spacing="10">
+              <TextBlock Classes="section" Text="Inspection defaults"/>
+              <CheckBox x:Name="SensitiveCheck" Content="Look for likely credentials, emails and payment card numbers" IsChecked="True"/>
+              <CheckBox x:Name="SaveDefault" Content="Save completed inspections to local history" IsChecked="True"/>
+              <TextBlock Classes="muted" Text="Sensitive content checks use patterns and can miss text inside images and unsupported formats."/>
+              <TextBlock Text="Concurrent file reads"/>
+              <NumericUpDown x:Name="Workers" Minimum="1" Maximum="16" Value="4" Width="140" HorizontalAlignment="Left" AutomationProperties.Name="Concurrent file reads"/>
+              <Button Click="SaveSettings">Save settings</Button>
+            </StackPanel>
+          </Border>
+          <Border Classes="card">
+            <StackPanel Spacing="9">
+              <TextBlock Classes="section" Text="Local storage"/>
+              <TextBlock Classes="muted" Text="Saved reports contain file paths, findings and document metadata. Delete saved reports from Reports."/>
+              <SelectableTextBlock x:Name="StoragePath" TextWrapping="Wrap"/>
+            </StackPanel>
+          </Border>
+        </StackPanel>
+      </ScrollViewer>
+
+      <Grid Grid.Row="1" ColumnDefinitions="*,Auto" Margin="0,11,0,0">
+        <TextBlock x:Name="StatusLine" Classes="muted" Text="Ready" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite"/>
+        <Button x:Name="GlobalCancel" Grid.Column="1" Click="CancelOperation" IsVisible="False">Cancel</Button>
+      </Grid>
+    </Grid>
+  </Grid>
+</Window>

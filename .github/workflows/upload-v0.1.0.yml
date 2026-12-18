@@ -1,0 +1,59 @@
+name: Upload SendCheck 0.1.0 release assets
+
+on:
+  push:
+    branches: [release-assets/v0.1.0]
+
+permissions:
+  contents: write
+
+jobs:
+  upload:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-2022
+            platform: windows-x64
+            apphost: SendCheck.exe
+          - os: ubuntu-24.04
+            platform: ubuntu-24.04-x64
+            apphost: SendCheck
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: refs/tags/v0.1.0
+          persist-credentials: false
+      - name: Verify release commit
+        shell: bash
+        run: test "$(git rev-parse HEAD)" = 9ad98afaeea0cfd8a5033a2193c95a39c7e4cf81
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - run: dotnet restore --locked-mode -warnaserror
+      - run: dotnet build -c Release --no-restore -warnaserror
+      - run: dotnet test -c Release --no-build
+      - run: dotnet publish src/SendCheck.Desktop -c Release --no-build -o artifacts/SendCheck
+      - name: Archive and verify the published files
+        shell: pwsh
+        run: |
+          $archive = "artifacts/SendCheck-0.1.0-${{ matrix.platform }}.zip"
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          [IO.Compression.ZipFile]::CreateFromDirectory("artifacts/SendCheck", $archive)
+          $zip = [IO.Compression.ZipFile]::OpenRead($archive)
+          try {
+            foreach ($file in @("LICENSE", "${{ matrix.apphost }}", "SendCheck.dll", "SendCheck.runtimeconfig.json")) {
+              if ($null -eq $zip.GetEntry($file)) { throw "Missing release file $file" }
+            }
+          } finally { $zip.Dispose() }
+          $sum = (Get-FileHash -Algorithm SHA256 $archive).Hash.ToLowerInvariant()
+          "$sum  $(Split-Path -Leaf $archive)" | Set-Content -Encoding ascii "$archive.sha256"
+      - name: Upload to the existing draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          test "$(gh release view v0.1.0 --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft)" = true
+          asset="artifacts/SendCheck-0.1.0-${{ matrix.platform }}.zip"
+          gh release upload v0.1.0 "$asset" "$asset.sha256" --repo "$GITHUB_REPOSITORY"
